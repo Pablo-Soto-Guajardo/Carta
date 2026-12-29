@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Una carta para ti</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#ffd154;color:#25306f;font:22px/1.4 "Patrick Hand","Comic Sans MS",cursive;text-align:center}p{padding:24px;max-width:22em}</style>
+</head><body><p id="m" role="status">Abriendo tu carta…</p>
+<script>
+(async()=>{
+  const m=document.getElementById('m'),k=location.hash.slice(1);
+  if(!k){m.textContent='Esta carta se abre escaneando su código QR.';return}
+  let html;
+  try{
+    const r=await fetch('carta.bin',{cache:'no-cache'});if(!r.ok)throw new Error('red');
+    const d=await r.arrayBuffer();
+    try{
+      const b=Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+      const llave=await crypto.subtle.importKey('raw',b,'AES-GCM',false,['decrypt']);
+      html=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12)},llave,d.slice(12)));
+    }catch(e){m.textContent='El código no coincide. Escanea el QR otra vez.';return}
+  }catch(e){m.textContent='No se pudo cargar la carta. Revisa tu internet y vuelve a escanear el QR.';return}
+  document.open();document.write(html);document.close();
+})();
+</script></body></html>
